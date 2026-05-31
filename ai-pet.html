@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Focus Companion - 桌宠式专注助手</title>
+    <!-- 引入CDN依赖 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 自定义Tailwind配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#FFB3B3',
+                        secondary: '#FF9EAA',
+                        accent: '#FFF0F3',
+                        bgBlue: '#FFF5F5',
+                        bgPink: '#FFFBF7',
+                        textMain: '#4A3728',
+                        textSub: '#8B7355',
+                        border: '#FFE4E1',
+                        warmBeige: '#F5E6D3',
+                        softPink: '#FFD6DA',
+                        cream: '#FFF8F0'
+                    },
+                    animation: {
+                        'float': 'float 3s ease-in-out infinite',
+                        'typing': 'typing 2s steps(20, end)',
+                        'confetti': 'confetti 1.5s ease-out forwards',
+                        'fade-in': 'fadeIn .25s ease-out',
+                        'pop': 'pop .28s ease-out'
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-5px)' }
+                        },
+                        typing: {
+                            'from': { width: '0' },
+                            'to': { width: '100%' }
+                        },
+                        confetti: {
+                            '0%': { transform: 'translateY(0) rotate(0deg)', opacity: '1' },
+                            '100%': { transform: 'translateY(100px) rotate(720deg)', opacity: '0' }
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(6px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' }
+                        },
+                        pop: {
+                            '0%': { transform: 'scale(.94)', opacity: '.7' },
+                            '100%': { transform: 'scale(1)', opacity: '1' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow-sm {
+                text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+            }
+            .bubble-tail {
+                position: absolute;
+                bottom: -8px;
+                left: 50%;
+                transform: translateX(-50%);
+                width: 0;
+                height: 0;
+                border-left: 8px solid transparent;
+                border-right: 8px solid transparent;
+                border-top: 8px solid white;
+            }
+        }
+    </style>
+</head>
+<body class="bg-cream text-textMain font-sans">
+    <div id="app">
+        <!-- 顶部区域 -->
+        <header class="fixed top-0 left-0 right-0 min-h-16 bg-white shadow-sm z-30 flex flex-wrap items-center gap-2 px-4 py-2 md:px-6">
+            <div class="flex items-center gap-2 min-w-fit">
+                <i class="fa fa-heart-o text-secondary text-xl"></i>
+                <h1 class="text-base md:text-lg font-medium">AI Focus Companion</h1>
+            </div>
+            
+            <div class="hidden sm:block flex-1 text-center text-sm text-textSub">
+                {{ todayStatus }}
+            </div>
+            
+            <div class="ml-auto flex items-center gap-3">
+                <span class="text-sm font-medium">今日元气值：{{ vitality }}/100</span>
+                <div class="w-32 h-2 bg-warmBeige rounded-full overflow-hidden">
+                    <div class="h-full bg-gradient-to-r from-secondary to-primary rounded-full transition-all duration-1000" 
+                         :style="{ width: `${vitality}%` }"></div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 左侧导航栏 -->
+        <aside class="fixed top-16 left-0 right-0 md:right-auto md:bottom-16 md:w-52 bg-gradient-to-b from-accent to-bgPink md:rounded-tr-2xl md:rounded-br-2xl shadow-sm z-20 p-2 md:p-4 overflow-x-auto">
+            <nav class="flex md:block gap-2 md:gap-0 md:space-y-2 min-w-max">
+                <div v-for="(item, index) in navItems" 
+                     :key="index"
+                     @click="currentPage = item.id"
+                     class="flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2 md:py-3 rounded-xl cursor-pointer transition-all duration-200"
+                     :class="currentPage === item.id ? 'bg-white shadow-sm text-textMain' : 'text-textSub hover:bg-white/50'">
+                    <i :class="item.icon" :class="currentPage === item.id ? 'text-primary' : 'text-gray-400'"></i>
+                    <span class="text-sm md:text-base whitespace-nowrap">{{ item.name }}</span>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="md:ml-52 mt-32 md:mt-16 mb-40 md:mb-16 p-4 md:p-8 min-h-screen">
+            <!-- 今日任务页面 -->
+            <div v-if="currentPage === 'tasks'" class="max-w-4xl mx-auto">
+                <h2 class="text-2xl font-medium mb-6">今日任务规划</h2>
+                
+                <!-- 任务输入区 -->
+                <div v-if="!top3Tasks.length" class="bg-white rounded-2xl shadow-sm p-6 mb-8">
+                    <p class="text-textSub mb-4">今天有什么重要的事要做？一行一个任务</p>
+                    <textarea v-model="taskInput" 
+                              class="w-full h-32 p-4 border border-border rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-primary/30"
+                              placeholder="写项目方案&#10;整理会议纪要&#10;回复客户邮件&#10;准备路演PPT"></textarea>
+                    <div class="mt-4 flex flex-wrap gap-3">
+                        <button @click="generateTop3" 
+                                class="px-6 py-2 bg-primary text-white rounded-xl hover:bg-primary/90 transition-all transform hover:scale-105 active:scale-95">
+                            生成今日Top 3
+                        </button>
+                        <button @click="loadDemoTasks"
+                                class="px-6 py-2 bg-accent text-textMain rounded-xl hover:bg-softPink/80 transition-all">
+                            填入演示任务
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Top3任务展示区 -->
+                <div v-else class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div v-for="(task, index) in top3Tasks" 
+                         :key="index"
+                         class="bg-white rounded-2xl shadow-sm p-6 transition-all"
+                         :class="task.completed ? 'border-2 border-green-400' : ''">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-lg font-medium text-primary">任务 {{ index+1 }}</span>
+                            <i v-if="task.completed" class="fa fa-check-circle text-green-500 text-xl"></i>
+                        </div>
+                        <h3 class="text-lg font-medium mb-2" :class="task.completed ? 'line-through text-gray-400' : ''">
+                            {{ task.name }}
+                        </h3>
+                        <p class="text-sm text-textSub mb-4">{{ task.tip }}</p>
+                        <div class="text-xs text-textSub mb-4" v-if="task.reason">
+                            识别依据：{{ task.reason }}
+                        </div>
+                        <button v-if="!task.completed" 
+                                @click="startFocus(index)"
+                                class="w-full py-2 bg-primary text-white rounded-xl hover:bg-primary/90 transition-all">
+                            开始专注
+                        </button>
+                        <button v-else 
+                                class="w-full py-2 bg-green-100 text-green-600 rounded-xl cursor-default">
+                            已完成 ✨
+                        </button>
+                    </div>
+                </div>
+
+                <div v-if="allTasksCompleted" class="bg-green-50 border border-green-200 rounded-2xl p-5 mb-8 text-center animate-pop">
+                    <p class="font-medium text-green-700 mb-3">今日 Top 3 已完成，可以收个漂亮的尾。</p>
+                    <button @click="goReview"
+                            class="px-5 py-2 bg-green-500 text-white rounded-xl hover:bg-green-600 transition-all">
+                        查看今日复盘
+                    </button>
+                </div>
+                
+                <div v-if="top3Tasks.length" class="text-center">
+                    <button @click="resetTasks" class="text-textSub hover:text-primary transition-colors">
+                        重新规划今日任务
+                    </button>
+                </div>
+            </div>
+
+            <!-- 专注模式页面 -->
+            <div v-if="currentPage === 'focus'" class="max-w-2xl mx-auto text-center">
+                <h2 class="text-2xl font-medium mb-8">专注模式</h2>
+                
+                <div v-if="currentTask !== null" class="bg-white rounded-2xl shadow-sm p-8 mb-8">
+                    <p class="text-textSub mb-4">当前任务</p>
+                    <h3 class="text-xl font-medium mb-8">{{ top3Tasks[currentTask].name }}</h3>
+                    
+                    <div class="text-7xl font-bold text-primary mb-8">
+                        {{ formatTime(timer) }}
+                    </div>
+                    
+                    <div class="flex flex-wrap justify-center gap-3 mb-8">
+                        <button v-if="!isRunning" 
+                                @click="startTimer"
+                                class="px-6 md:px-8 py-3 bg-primary text-white rounded-xl hover:bg-primary/90 transition-all transform hover:scale-105">
+                            {{ timer === timerDuration*60 ? '开始专注' : '继续' }}
+                        </button>
+                        <button v-else 
+                                @click="pauseTimer"
+                                class="px-6 md:px-8 py-3 bg-gray-200 text-textMain rounded-xl hover:bg-gray-300 transition-all">
+                            暂停
+                        </button>
+                        <button @click="resetTimer" 
+                                class="px-6 md:px-8 py-3 bg-gray-200 text-textMain rounded-xl hover:bg-gray-300 transition-all">
+                            重置
+                        </button>
+                        <button @click="completeTask" 
+                                class="px-6 md:px-8 py-3 bg-secondary text-white rounded-xl hover:bg-secondary/90 transition-all">
+                            完成任务
+                        </button>
+                    </div>
+                    
+                    <div class="flex justify-center gap-3">
+                        <button v-for="duration in [5, 15, 25]" 
+                                :key="duration"
+                                @click="setDuration(duration)"
+                                class="px-4 py-2 rounded-lg transition-all"
+                                :class="timerDuration === duration ? 'bg-primary text-white' : 'bg-gray-100 text-textSub hover:bg-gray-200'">
+                            {{ duration }}分钟
+                        </button>
+                    </div>
+                </div>
+                
+                <div v-else class="bg-white rounded-2xl shadow-sm p-12">
+                    <p class="text-textSub mb-4">{{ focusEmptyText }}</p>
+                    <button @click="currentPage = 'tasks'" 
+                            class="px-6 py-2 bg-primary text-white rounded-xl hover:bg-primary/90 transition-all">
+                        去规划任务
+                    </button>
+                </div>
+            </div>
+
+            <!-- 长文本摘要页面 -->
+            <div v-if="currentPage === 'briefing'" class="max-w-4xl mx-auto">
+                <h2 class="text-2xl font-medium mb-6">长文本摘要</h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="bg-white rounded-2xl shadow-sm p-6">
+                        <p class="text-textSub mb-4">粘贴需要处理的长文本</p>
+                        <textarea v-model="briefingInput" 
+                                  class="w-full h-64 p-4 border border-border rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-primary/30"
+                                  placeholder="粘贴会议纪要、邮件、通知等长文本..."></textarea>
+                        <div class="mt-4 flex flex-wrap gap-3">
+                            <button @click="generateBriefing" 
+                                    class="px-6 py-2 bg-primary text-white rounded-xl hover:bg-primary/90 transition-all">
+                                生成摘要
+                            </button>
+                            <button @click="loadDemoBriefing"
+                                    class="px-6 py-2 bg-accent text-textMain rounded-xl hover:bg-softPink/80 transition-all">
+                                填入演示文本
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-2xl shadow-sm p-6">
+                        <p class="text-textSub mb-4">生成结果</p>
+                        <div v-if="briefingOutput" class="space-y-4 text-left">
+                            <div class="flex items-center gap-2">
+                                <span class="text-sm font-medium">内容类型：</span>
+                                <span class="px-2 py-1 rounded text-xs bg-accent text-textMain">
+                                    {{ briefingOutput.sourceType }}
+                                </span>
+                            </div>
+                            <div>
+                                <h4 class="font-medium mb-2">核心摘要</h4>
+                                <p class="text-sm text-textSub">{{ briefingOutput.summary }}</p>
+                            </div>
+                            <div>
+                                <h4 class="font-medium mb-2">关键要点</h4>
+                                <ul class="text-sm text-textSub space-y-1">
+                                    <li v-for="(point, i) in briefingOutput.points" :key="i">- {{ point }}</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h4 class="font-medium mb-2">待办事项</h4>
+                                <ul class="text-sm text-textSub space-y-1">
+                                    <li v-for="(todo, i) in briefingOutput.todos" :key="i">- {{ todo }}</li>
+                                </ul>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-sm font-medium">紧急程度：</span>
+                                <span class="px-2 py-1 rounded text-xs" 
+                                      :class="briefingOutput.urgency === '高' ? 'bg-red-100 text-red-600' : 
+                                              briefingOutput.urgency === '中' ? 'bg-yellow-100 text-yellow-600' : 
+                                              'bg-green-100 text-green-600'">
+                                    {{ briefingOutput.urgency }}
+                                </span>
+                            </div>
+                            <div>
+                                <h4 class="font-medium mb-2">建议下一步</h4>
+                                <p class="text-sm text-textSub">{{ briefingOutput.nextStep }}</p>
+                            </div>
+                        </div>
+                        <p v-else class="text-textSub text-center py-12">点击生成按钮查看摘要结果</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 每日复盘页面 -->
+            <div v-if="currentPage === 'review'" class="max-w-3xl mx-auto">
+                <h2 class="text-2xl font-medium mb-6">每日复盘</h2>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white rounded-2xl shadow-sm p-6 text-center">
+                        <p class="text-textSub mb-2">今日完成度</p>
+                        <p class="text-4xl font-bold text-primary">{{ completedTasks }}/{{ top3Tasks.length || 3 }}</p>
+                    </div>
+                    <div class="bg-white rounded-2xl shadow-sm p-6 text-center">
+                        <p class="text-textSub mb-2">今日专注次数</p>
+                        <p class="text-4xl font-bold text-secondary">{{ focusCount }}</p>
+                    </div>
+                    <div class="bg-white rounded-2xl shadow-sm p-6 text-center">
+                        <p class="text-textSub mb-2">今日元气值</p>
+                        <p class="text-4xl font-bold text-purple-500">{{ vitality }}</p>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-2xl shadow-sm p-8 mb-8">
+                    <h3 class="text-lg font-medium mb-4">复盘短评</h3>
+                    <p class="text-textSub leading-relaxed">{{ reviewComment }}</p>
+                    <p class="text-sm text-textSub mt-4">昨日完成：{{ yesterdayCompletedCount }} 个重点任务 · 连续使用：{{ streakDays }} 天</p>
+                </div>
+                
+                <div class="text-center">
+                    <button class="px-6 py-2 bg-accent text-purple-600 rounded-xl hover:bg-accent/80 transition-all">
+                        分享今日成就 🎉
+                    </button>
+                </div>
+            </div>
+
+            <!-- 设置页面 -->
+            <div v-if="currentPage === 'settings'" class="max-w-2xl mx-auto">
+                <h2 class="text-2xl font-medium mb-6">设置</h2>
+                
+                <div class="bg-white rounded-2xl shadow-sm p-6 space-y-6">
+                    <div>
+                        <h3 class="font-medium mb-4">健康提醒</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <span>喝水提醒</span>
+                                <div class="flex items-center gap-3">
+                                    <select v-model.number="waterReminder" @change="handleReminderSettingChange" class="px-3 py-1 border border-border rounded-lg">
+                                        <option value="0">关闭</option>
+                                        <option value="30">30分钟</option>
+                                        <option value="45">45分钟</option>
+                                        <option value="60">60分钟</option>
+                                        <option value="90">90分钟</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span>起身提醒</span>
+                                <div class="flex items-center gap-3">
+                                    <select v-model.number="standReminder" @change="handleReminderSettingChange" class="px-3 py-1 border border-border rounded-lg">
+                                        <option value="0">关闭</option>
+                                        <option value="30">30分钟</option>
+                                        <option value="45">45分钟</option>
+                                        <option value="60">60分钟</option>
+                                        <option value="90">90分钟</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span>拉伸提醒</span>
+                                <div class="flex items-center gap-3">
+                                    <select v-model.number="stretchReminder" @change="handleReminderSettingChange" class="px-3 py-1 border border-border rounded-lg">
+                                        <option value="0">关闭</option>
+                                        <option value="30">30分钟</option>
+                                        <option value="45">45分钟</option>
+                                        <option value="60">60分钟</option>
+                                        <option value="90">90分钟</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="text-sm text-textSub mt-4">{{ reminderStatusText }}</p>
+                    </div>
+                    
+                    <div class="pt-4 border-t border-border">
+                        <h3 class="font-medium mb-4">数据管理</h3>
+                        <button @click="clearAllData" 
+                                class="px-4 py-2 bg-red-100 text-red-600 rounded-xl hover:bg-red-200 transition-all">
+                            清除所有本地数据
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 底部任务进度区 -->
+        <footer class="fixed bottom-0 left-0 right-0 bg-white/85 backdrop-blur-sm shadow-[0_-2px_10px_rgba(255,189,189,0.1)] z-30 flex items-center gap-3 px-4 md:px-6 py-2"
+                :class="showProgress ? 'min-h-16' : 'h-12'">
+            <div v-show="showProgress" class="flex items-center gap-4 flex-1 overflow-x-auto">
+                <span class="text-sm font-medium">今日Top3任务进度</span>
+                <div v-if="top3Tasks.length" class="flex gap-6 min-w-max">
+                    <div v-for="(task, index) in top3Tasks" :key="index" class="flex items-center gap-2">
+                        <div class="w-24 h-2 bg-warmBeige rounded-full overflow-hidden">
+                            <div class="h-full bg-secondary rounded-full transition-all duration-500" 
+                                 :style="{ width: task.completed ? '100%' : '0%' }"></div>
+                        </div>
+                        <span class="text-xs text-textSub">{{ task.name.substring(0, 8) }}{{ task.name.length > 8 ? '...' : '' }}</span>
+                    </div>
+                </div>
+                <span v-else class="text-xs text-textSub">还没有今日任务</span>
+            </div>
+            <div v-show="!showProgress" class="flex-1 text-xs text-textSub">
+                今日任务进度已收起
+            </div>
+            <button @click="showProgress = !showProgress" class="text-xs text-textSub hover:text-primary">
+                {{ showProgress ? '收起' : '展开' }}
+            </button>
+        </footer>
+
+        <!-- 右下角桌宠区 (核心) -->
+        <div class="fixed bottom-24 right-3 md:bottom-20 md:right-8 z-40">
+            <!-- 气泡提示 -->
+            <div v-if="showBubble" 
+                 class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-4 bg-white rounded-2xl shadow-md p-4 w-56 max-w-[calc(100vw-2rem)] text-sm text-center animate-fade-in">
+                {{ bubbleText }}
+                <div v-if="showRecoveryActions" class="mt-3 flex justify-center gap-2">
+                    <button @click.stop="returnToFocus"
+                            class="px-3 py-1 bg-primary text-white rounded-lg text-xs hover:bg-primary/90 transition-all">
+                        回到任务
+                    </button>
+                    <button @click.stop="takeBreak"
+                            class="px-3 py-1 bg-blue-100 text-blue-600 rounded-lg text-xs hover:bg-blue-200 transition-all">
+                        休息一下
+                    </button>
+                </div>
+                <div class="bubble-tail"></div>
+            </div>
+            
+            <!-- 桌宠形象 -->
+            <div class="relative w-36 h-36 md:w-48 md:h-48 cursor-pointer animate-float" @click="randomEncourage">
+                <!-- Idle状态 -->
+                <div v-if="petState === 'idle'" class="w-full h-full flex items-center justify-center">
+                    <img src="桌宠形象/01-发呆.png" alt="桌宠" class="w-32 h-32 md:w-40 md:h-40 object-contain"/>
+                </div>
+                
+                <!-- Work状态 -->
+                <div v-else-if="petState === 'work'" class="w-full h-full flex items-center justify-center">
+                    <div class="relative">
+                        <img src="桌宠形象/07-工作.png" alt="工作中" class="w-32 h-32 md:w-40 md:h-40 object-contain"/>
+                        <div class="absolute top-2 right-2 text-xs bg-primary text-white px-2 py-1 rounded-full">
+                            专注中
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Success状态 -->
+                <div v-else-if="petState === 'success'" class="w-full h-full flex items-center justify-center relative">
+                    <img src="桌宠形象/08-成功.png" alt="任务完成" class="w-36 h-36 md:w-44 md:h-44 object-contain"/>
+                    
+                    <div v-for="i in 12" :key="i" 
+                         class="absolute w-2 h-2 rounded-full animate-confetti"
+                         :style="{ 
+                             left: `${Math.random() * 100}%`, 
+                             top: `${Math.random() * 50}%`,
+                             backgroundColor: ['#FF9EAA', '#FFB3B3', '#FFD6DA', '#FFD700', '#F5E6D3'][Math.floor(Math.random() * 5)],
+                             animationDelay: `${Math.random() * 0.5}s`
+                         }"></div>
+                </div>
+                
+                <!-- Sad状态 -->
+                <div v-else-if="petState === 'sad'" class="w-full h-full flex items-center justify-center">
+                    <img src="桌宠形象/10-摸鱼了.png" alt="委屈" class="w-32 h-32 md:w-40 md:h-40 object-contain opacity-80"/>
+                </div>
+                
+                <!-- Sleep状态 -->
+                <div v-else-if="petState === 'sleep'" class="w-full h-full flex items-center justify-center">
+                    <div class="relative">
+                        <img src="桌宠形象/04-休息.png" alt="睡觉" class="w-32 h-32 md:w-40 md:h-40 object-contain opacity-70"/>
+                        <div class="absolute top-0 right-0 text-lg text-textSub animate-pulse">Zzz</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 桌宠下方按钮 -->
+            <div class="flex justify-center gap-3 mt-2">
+                <button @click="markDistracted" 
+                        class="px-3 py-1 bg-pink-100 text-pink-600 rounded-lg text-sm hover:bg-pink-200 transition-all">
+                    我摸鱼了
+                </button>
+                <button @click="takeBreak" 
+                        class="px-3 py-1 bg-blue-100 text-blue-600 rounded-lg text-sm hover:bg-blue-200 transition-all">
+                    休息一下
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+        const STORAGE_KEY = 'aiFocusCompanion';
+
+        const dateKey = (date = new Date()) => {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        };
+
+        const readNumber = (value, fallback) => {
+            return value === undefined || value === null || value === '' ? fallback : Number(value);
+        };
+
+        createApp({
+            data() {
+                return {
+                    currentPage: 'tasks',
+                    navItems: [
+                        { id: 'tasks', name: '今日任务', icon: 'fa fa-tasks' },
+                        { id: 'focus', name: '专注模式', icon: 'fa fa-clock-o' },
+                        { id: 'briefing', name: '长文本摘要', icon: 'fa fa-file-text-o' },
+                        { id: 'review', name: '每日复盘', icon: 'fa fa-bar-chart' },
+                        { id: 'settings', name: '设置', icon: 'fa fa-cog' }
+                    ],
+
+                    taskInput: '',
+                    top3Tasks: [],
+
+                    currentTask: null,
+                    timer: 25 * 60,
+                    timerDuration: 25,
+                    isRunning: false,
+                    timerInterval: null,
+                    focusSessionActive: false,
+                    focusCount: 0,
+                    focusMinutes: 0,
+
+                    vitality: 0,
+
+                    petState: 'idle',
+                    showBubble: true,
+                    bubbleText: '欢迎回来！今天我们一起完成3件重要的事吧 ✨',
+                    bubbleTimeout: null,
+                    successTimeout: null,
+                    showRecoveryActions: false,
+                    breakTimeout: null,
+
+                    briefingInput: '',
+                    briefingOutput: null,
+
+                    waterReminder: 60,
+                    standReminder: 60,
+                    stretchReminder: 60,
+                    reminderIntervals: {},
+                    lastHealthReminderAt: 0,
+
+                    showProgress: true,
+                    firstVisitDate: '',
+                    lastVisitDate: '',
+                    streakDays: 1,
+                    yesterdayCompletedCount: 0,
+                    idleTimer: null,
+                    activityHandler: null,
+                    beforeUnloadHandler: null
+                }
+            },
+
+            computed: {
+                todayStatus() {
+                    const completed = this.completedTasks;
+                    const total = this.top3Tasks.length || 3;
+                    return `今日已完成 ${completed}/${total} 任务 · 专注时长 ${this.focusMinutes}分钟`;
+                },
+
+                completedTasks() {
+                    return this.top3Tasks.filter(t => t.completed).length;
+                },
+
+                allTasksCompleted() {
+                    return this.top3Tasks.length > 0 && this.top3Tasks.every(t => t.completed);
+                },
+
+                focusEmptyText() {
+                    if (!this.top3Tasks.length) {
+                        return '请先在"今日任务"中规划今天最重要的三件事';
+                    }
+                    if (this.allTasksCompleted) {
+                        return '今天的 Top 3 已经全部完成，可以去复盘看看你的战果';
+                    }
+                    return '请选择一个未完成任务开始专注';
+                },
+
+                reminderStatusText() {
+                    const labels = [
+                        this.waterReminder ? `喝水 ${this.waterReminder} 分钟` : '喝水关闭',
+                        this.standReminder ? `起身 ${this.standReminder} 分钟` : '起身关闭',
+                        this.stretchReminder ? `拉伸 ${this.stretchReminder} 分钟` : '拉伸关闭'
+                    ];
+                    return `当前提醒：${labels.join(' · ')}`;
+                },
+
+                reviewComment() {
+                    const completed = this.completedTasks;
+                    const total = this.top3Tasks.length || 3;
+                    const yesterday = this.yesterdayCompletedCount;
+                    const focusPart = this.focusCount > 0 ? `今天完成了 ${this.focusCount} 次专注，` : '今天还没有完整番茄钟，';
+
+                    if (completed >= total && total > 0) {
+                        return `${focusPart}Top 3 已经收尾，元气值也涨到了 ${this.vitality}。明天可以继续保留这种先抓重点的节奏。`;
+                    }
+                    if (completed === 2) {
+                        return `${focusPart}已经推进了两件重点任务，节奏很稳。剩下的一件可以拆成一个 15 分钟小开头，别让它在脑子里变大。`;
+                    }
+                    if (completed === 1) {
+                        return `${focusPart}至少完成了一件真正重要的事。${yesterday >= 2 ? '昨天状态不错，今天慢一点也没关系。' : '明天先从最小的一步开始，会更容易进入状态。'}`;
+                    }
+                    return `${focusPart}今天可能被杂事打散了。${yesterday > 0 ? `昨天完成过 ${yesterday} 件重点任务，说明你能找回节奏。` : '先休息一下，明天只要先启动 5 分钟就算赢。'}`;
+                }
+            },
+
+            methods: {
+                loadDemoTasks() {
+                    this.taskInput = [
+                        '准备路演PPT并整理展示脚本',
+                        '写项目方案第一版',
+                        '整理昨天会议纪要',
+                        '回复客户邮件',
+                        '检查本周截止提交材料'
+                    ].join('\n');
+                    this.showBubbleWithText('演示任务已填好，点生成就能看到 Top 3 排序。');
+                },
+
+                generateTop3() {
+                    const tasks = this.parseTasks(this.taskInput);
+                    if (!tasks.length) {
+                        this.showBubbleWithText('请先输入一些任务哦 😊');
+                        return;
+                    }
+
+                    const ranked = tasks
+                        .map((name, index) => ({ name, index, ...this.rankTask(name, index) }))
+                        .sort((a, b) => b.score - a.score || a.index - b.index)
+                        .slice(0, 3);
+
+                    this.top3Tasks = ranked.map((task, index) => ({
+                        name: task.name,
+                        tip: this.getTaskTip(task.name, index),
+                        reason: task.reason,
+                        completed: false,
+                        createdAt: dateKey()
+                    }));
+
+                    this.currentTask = null;
+                    this.resetTimer(false);
+                    this.saveToLocal();
+                    this.showBubbleWithText('今日 Top 3 已生成！我按紧急度和展示影响帮你排过序了。');
+                    this.showSuccessState(1800);
+                },
+
+                parseTasks(input) {
+                    return [...new Set(input
+                        .split(/\n|、|，|,|；|;/)
+                        .map(item => item.trim())
+                        .filter(Boolean))];
+                },
+
+                rankTask(name, index) {
+                    const rules = [
+                        { pattern: /截止|ddl|提交|今天|明天|本周|尽快|务必/i, score: 8, label: '有明确时间压力' },
+                        { pattern: /PPT|路演|汇报|演示|答辩|展示/i, score: 7, label: '影响展示效果' },
+                        { pattern: /方案|报告|论文|考试|复习|设计|项目/i, score: 6, label: '需要深度专注' },
+                        { pattern: /客户|老板|老师|评审|面试/i, score: 5, label: '涉及外部反馈' },
+                        { pattern: /写|准备|完成|梳理|开发|调试/i, score: 3, label: '需要产出结果' },
+                        { pattern: /整理|回复|邮件|会议纪要|通知|归档/i, score: 2, label: '适合收尾处理' }
+                    ];
+                    const matched = rules.filter(rule => rule.pattern.test(name));
+                    const baseScore = Math.max(0, 3 - index * 0.3);
+                    const score = matched.reduce((sum, rule) => sum + rule.score, baseScore);
+                    const reason = matched.length ? matched.slice(0, 2).map(rule => rule.label).join('、') : '按输入顺序保留';
+                    return { score, reason };
+                },
+
+                getTaskTip(name, index) {
+                    if (/PPT|路演|汇报|演示|答辩|展示/i.test(name)) {
+                        return '直接影响展示效果，建议优先完成核心结构。';
+                    }
+                    if (/截止|ddl|提交|今天|明天|本周|尽快|务必/i.test(name)) {
+                        return '有时间压力，先处理可以减少后续焦虑。';
+                    }
+                    if (/方案|报告|论文|考试|复习|设计|项目/i.test(name)) {
+                        return '需要较高专注度，适合安排在精力比较好的时段。';
+                    }
+                    if (/整理|回复|邮件|会议纪要|通知|归档/i.test(name)) {
+                        return '颗粒度较清晰，适合作为收尾任务推进。';
+                    }
+                    return index === 0 ? '影响核心进度，建议先启动。' : '重要任务，建议今天完成。';
+                },
+
+                startFocus(taskIndex) {
+                    if (!this.top3Tasks[taskIndex] || this.top3Tasks[taskIndex].completed) {
+                        this.showBubbleWithText('这个任务已经完成啦，换一个继续推进吧。');
+                        return;
+                    }
+                    this.clearSuccessTimeout();
+                    this.currentTask = taskIndex;
+                    this.currentPage = 'focus';
+                    this.petState = 'work';
+                    this.showRecoveryActions = false;
+                    this.showBubbleWithText(`加油！先专注 ${this.timerDuration} 分钟，我在旁边陪着你。`);
+                },
+
+                startTimer() {
+                    if (this.currentTask === null) {
+                        this.showBubbleWithText('先选一个任务，我们再开始番茄钟。');
+                        this.currentPage = 'tasks';
+                        return;
+                    }
+                    if (this.isRunning) return;
+                    if (this.timer <= 0) {
+                        this.timer = this.timerDuration * 60;
+                    }
+
+                    this.clearSuccessTimeout();
+                    clearInterval(this.timerInterval);
+                    this.isRunning = true;
+                    this.petState = 'work';
+                    this.showRecoveryActions = false;
+
+                    if (!this.focusSessionActive) {
+                        this.addVitality(2);
+                        this.focusSessionActive = true;
+                        this.showBubbleWithText('专注已开始，先奖励 2 点元气，启动本身就很重要。');
+                    } else {
+                        this.showBubbleWithText('继续刚才的节奏，我们稳稳往前推。');
+                    }
+                    this.saveToLocal();
+
+                    this.timerInterval = setInterval(() => {
+                        this.timer = Math.max(0, this.timer - 1);
+                        if (this.timer <= 0) {
+                            this.finishPomodoro();
+                        }
+                    }, 1000);
+                },
+
+                finishPomodoro() {
+                    clearInterval(this.timerInterval);
+                    this.timerInterval = null;
+                    this.isRunning = false;
+                    this.focusSessionActive = false;
+                    this.focusCount++;
+                    this.focusMinutes += this.timerDuration;
+                    this.addVitality(5);
+                    this.showSuccessState(3000);
+                    this.showBubbleWithText('太棒了！完成了一个番茄钟，休息一下再继续也很好。');
+                    this.saveToLocal();
+                },
+
+                pauseTimer(nextState = 'idle', silent = false) {
+                    this.isRunning = false;
+                    clearInterval(this.timerInterval);
+                    this.timerInterval = null;
+                    if (this.petState === 'work') {
+                        this.petState = nextState;
+                    }
+                    if (nextState === 'idle' && !silent) {
+                        this.showBubbleWithText('已暂停。需要喘口气也没关系，回来后继续就好。');
+                    }
+                },
+
+                resetTimer(showTip = true) {
+                    this.pauseTimer('idle', !showTip);
+                    this.timer = this.timerDuration * 60;
+                    this.focusSessionActive = false;
+                    if (showTip) {
+                        this.showBubbleWithText('计时器已重置，我们可以重新开始。');
+                    }
+                },
+
+                setDuration(minutes) {
+                    this.timerDuration = minutes;
+                    this.timer = minutes * 60;
+                    this.focusSessionActive = false;
+                    if (this.isRunning) {
+                        this.pauseTimer('idle', true);
+                    }
+                    this.showBubbleWithText(`已切换为 ${minutes} 分钟专注。`);
+                },
+
+                completeTask() {
+                    if (this.currentTask === null || !this.top3Tasks[this.currentTask]) {
+                        this.showBubbleWithText('还没有正在专注的任务。');
+                        return;
+                    }
+                    if (this.top3Tasks[this.currentTask].completed) {
+                        this.showBubbleWithText('这个任务已经被点亮啦。');
+                        return;
+                    }
+
+                    this.pauseTimer('success');
+                    this.top3Tasks[this.currentTask].completed = true;
+                    this.addVitality(10);
+                    this.focusSessionActive = false;
+                    this.currentTask = null;
+
+                    if (this.allTasksCompleted) {
+                        this.addVitality(20);
+                        this.showBubbleWithText('太厉害了！今天所有重点任务都完成了，去复盘收尾吧。', { duration: 7000 });
+                    } else {
+                        this.showBubbleWithText('任务完成！又往前推进了一大步。');
+                    }
+
+                    this.showSuccessState(3000);
+                    this.saveToLocal();
+                },
+
+                goReview() {
+                    this.currentPage = 'review';
+                    this.showBubbleWithText('今天的努力都在这里了，我们收个尾。');
+                },
+
+                addVitality(amount) {
+                    this.vitality = Math.min(100, Math.max(0, this.vitality + amount));
+                },
+
+                markDistracted() {
+                    this.clearSuccessTimeout();
+                    this.petState = 'sad';
+                    this.showBubbleWithText('没关系，被手机黑洞吸走一下也很正常。要不要先回来做 5 分钟？', {
+                        duration: 9000,
+                        actions: true
+                    });
+                    setTimeout(() => {
+                        if (this.petState === 'sad') {
+                            this.petState = this.isRunning ? 'work' : 'idle';
+                        }
+                    }, 6000);
+                },
+
+                returnToFocus() {
+                    this.showRecoveryActions = false;
+                    const nextTask = this.currentTask !== null
+                        ? this.currentTask
+                        : this.top3Tasks.findIndex(task => !task.completed);
+
+                    if (nextTask >= 0) {
+                        this.currentTask = nextTask;
+                        this.currentPage = 'focus';
+                        this.petState = 'work';
+                        this.showBubbleWithText('好，我们先回来做 5 分钟，不用一下子解决全部。');
+                    } else {
+                        this.currentPage = 'tasks';
+                        this.petState = 'idle';
+                        this.showBubbleWithText('当前没有可继续的任务，可以先规划一下。');
+                    }
+                },
+
+                takeBreak() {
+                    this.showRecoveryActions = false;
+                    this.pauseTimer('sleep');
+                    this.petState = 'sleep';
+                    this.showBubbleWithText('好的，休息 5 分钟吧。我会在这里等你回来。');
+                    clearTimeout(this.breakTimeout);
+                    this.breakTimeout = setTimeout(() => {
+                        this.breakTimeout = null;
+                        if (!this.isRunning) {
+                            this.petState = 'idle';
+                            this.showBubbleWithText('休息好了吗？我们继续从最小的一步开始。');
+                        }
+                    }, 5 * 60 * 1000);
+                },
+
+                randomEncourage() {
+                    const encourages = this.allTasksCompleted ? [
+                        '今天的重点任务已经清掉啦，记得给自己留一点恢复时间。',
+                        '这一轮完成得很漂亮，可以去复盘看看成果。'
+                    ] : [
+                        '你今天已经很棒了，继续稳稳推进。',
+                        '专注的时候你超酷的。',
+                        '再坚持一下，胜利就在眼前。',
+                        '累了就休息一下，不要勉强自己。',
+                        '每完成一个任务，就离目标更近一步。',
+                        '我会一直在这里陪着你。'
+                    ];
+                    const randomText = encourages[Math.floor(Math.random() * encourages.length)];
+                    this.showBubbleWithText(randomText);
+                },
+
+                showBubbleWithText(text, options = {}) {
+                    const duration = options.duration ?? 5000;
+                    clearTimeout(this.bubbleTimeout);
+                    this.bubbleText = text;
+                    this.showBubble = true;
+                    this.showRecoveryActions = Boolean(options.actions);
+
+                    if (duration > 0) {
+                        this.bubbleTimeout = setTimeout(() => {
+                            this.showBubble = false;
+                            this.showRecoveryActions = false;
+                        }, duration);
+                    }
+                },
+
+                showSuccessState(duration = 3000) {
+                    this.clearSuccessTimeout();
+                    this.petState = 'success';
+                    this.successTimeout = setTimeout(() => {
+                        if (!this.isRunning && this.petState === 'success') {
+                            this.petState = 'idle';
+                        }
+                    }, duration);
+                },
+
+                clearSuccessTimeout() {
+                    clearTimeout(this.successTimeout);
+                    this.successTimeout = null;
+                },
+
+                loadDemoBriefing() {
+                    this.briefingInput = '项目例会纪要：本周路演 PPT 需要在周五 18:00 前提交第一版。前端页面已完成 70%，但移动端适配和桌宠图片路径仍需修复。后端 API 本期暂不接入，Briefing 使用模拟规则兜底。明天上午 10 点召开联调检查会，请设计同学补齐成功和休息状态素材，测试同学准备 5 分钟演示流程。';
+                    this.showBubbleWithText('演示文本已填好，可以生成 Briefing 看结构化结果。');
+                },
+
+                generateBriefing() {
+                    if (!this.briefingInput.trim()) {
+                        this.showBubbleWithText('请先粘贴需要处理的文本，或者直接使用演示文本。');
+                        return;
+                    }
+
+                    this.briefingOutput = this.buildBriefing(this.briefingInput.trim());
+                    this.showBubbleWithText('Briefing 已生成，我帮你抓出了重点和下一步。');
+                },
+
+                buildBriefing(text) {
+                    const type = this.detectBriefingType(text);
+                    const urgency = this.detectUrgency(text);
+                    const sentences = this.extractSentences(text);
+                    const actionSentences = sentences.filter(sentence => /需要|请|完成|提交|安排|准备|跟进|确认|回复|召开|整理|修复|检查|截止|今天|明天|本周|下周/i.test(sentence));
+                    const points = this.buildBriefingPoints(type, sentences, urgency);
+                    const todos = (actionSentences.length ? actionSentences : this.defaultTodosForType(type)).slice(0, 4);
+
+                    return {
+                        sourceType: type,
+                        summary: this.buildSummary(type, urgency, sentences),
+                        points,
+                        todos,
+                        urgency,
+                        nextStep: this.buildNextStep(type, urgency, todos)
+                    };
+                },
+
+                detectBriefingType(text) {
+                    if (/会议|纪要|议题|参会|例会|讨论/i.test(text)) return '会议纪要';
+                    if (/邮件|客户|抄送|回复|来信/i.test(text)) return '邮件沟通';
+                    if (/通知|请于|安排|报名|提交|截止/i.test(text)) return '通知公告';
+                    if (/项目|进度|联调|测试|上线|版本|开发/i.test(text)) return '项目材料';
+                    if (/考试|复习|课程|作业|论文/i.test(text)) return '学习材料';
+                    return '通用长文本';
+                },
+
+                detectUrgency(text) {
+                    if (/紧急|今天|明天|尽快|务必|截止|18:00|风险|延期|立即/i.test(text)) return '高';
+                    if (/本周|下周|会议|提交|测试|联调|客户|确认/i.test(text)) return '中';
+                    return '低';
+                },
+
+                extractSentences(text) {
+                    return text
+                        .split(/。|！|？|\n|；|;/)
+                        .map(item => item.trim())
+                        .filter(item => item.length > 4);
+                },
+
+                buildSummary(type, urgency, sentences) {
+                    const first = sentences[0] || '文本内容较短，主要信息需要结合原文确认';
+                    return `这是一段${type}，整体紧急程度为${urgency}。核心信息集中在"${first.substring(0, 56)}${first.length > 56 ? '...' : ''}"，建议先提取待办再安排执行顺序。`;
+                },
+
+                buildBriefingPoints(type, sentences, urgency) {
+                    const base = {
+                        '会议纪要': ['已识别会议背景、任务分工和后续节点。', '需要优先确认会后待办和责任人。'],
+                        '邮件沟通': ['已识别沟通对象、请求事项和回复压力。', '需要先判断是否存在明确截止时间。'],
+                        '通知公告': ['已识别通知要求、时间节点和提交事项。', '需要优先保存截止时间与材料清单。'],
+                        '项目材料': ['已识别项目进度、风险点和下一步动作。', '需要优先处理影响演示或交付的阻塞项。'],
+                        '学习材料': ['已识别学习主题、任务要求和可能的复习重点。', '需要拆分为可执行的小任务。'],
+                        '通用长文本': ['已识别主要主题和可行动信息。', '建议继续结合原文核对关键名词。']
+                    }[type];
+                    const extracted = sentences.slice(1, 3).map(sentence => `${sentence.substring(0, 48)}${sentence.length > 48 ? '...' : ''}`);
+                    return [...base, `紧急程度判断为${urgency}。`, ...extracted].slice(0, 4);
+                },
+
+                defaultTodosForType(type) {
+                    const map = {
+                        '会议纪要': ['整理会议结论并确认负责人', '把下一次会议时间加入日程'],
+                        '邮件沟通': ['先回复对方已收到', '整理需要补充的材料'],
+                        '通知公告': ['记录截止时间', '准备并提交要求材料'],
+                        '项目材料': ['优先处理风险项', '同步当前进度给相关成员'],
+                        '学习材料': ['拆出今日复习重点', '安排一个 25 分钟学习块'],
+                        '通用长文本': ['提取关键结论', '确认下一步动作']
+                    };
+                    return map[type] || map['通用长文本'];
+                },
+
+                buildNextStep(type, urgency, todos) {
+                    if (urgency === '高') {
+                        return `建议先处理"${todos[0]}"，并把截止时间写进今日 Top 3。`;
+                    }
+                    if (type === '项目材料') {
+                        return '建议先解决影响演示或交付的阻塞项，再同步进度。';
+                    }
+                    return `建议先完成"${todos[0]}"，再把剩余事项拆成 15 到 25 分钟的小块。`;
+                },
+
+                resetTasks() {
+                    if (confirm('确定要重新规划今日任务吗？当前进度将被清除。')) {
+                        this.top3Tasks = [];
+                        this.taskInput = '';
+                        this.currentTask = null;
+                        this.resetTimer(false);
+                        this.showBubbleWithText('今日任务已清空，可以重新规划。');
+                        this.saveToLocal();
+                    }
+                },
+
+                handleReminderSettingChange() {
+                    this.setupHealthReminders();
+                    this.saveToLocal();
+                    this.showBubbleWithText('健康提醒设置已更新。');
+                },
+
+                setupHealthReminders() {
+                    Object.values(this.reminderIntervals).forEach(id => clearInterval(id));
+                    this.reminderIntervals = {};
+
+                    [
+                        { key: 'water', minutes: this.waterReminder, text: '该喝点水啦，补一口就好。' },
+                        { key: 'stand', minutes: this.standReminder, text: '坐久了，起身活动一下肩颈吧。' },
+                        { key: 'stretch', minutes: this.stretchReminder, text: '伸展 30 秒，让身体也跟上进度。' }
+                    ].forEach(reminder => {
+                        if (Number(reminder.minutes) > 0) {
+                            this.reminderIntervals[reminder.key] = setInterval(() => {
+                                this.triggerHealthReminder(reminder.text);
+                            }, Number(reminder.minutes) * 60 * 1000);
+                        }
+                    });
+                },
+
+                triggerHealthReminder(text) {
+                    const now = Date.now();
+                    if (now - this.lastHealthReminderAt < 2 * 60 * 1000) return;
+                    this.lastHealthReminderAt = now;
+
+                    if (this.isRunning) {
+                        this.showBubbleWithText(`轻提醒：${text} 专注结束后也可以做。`, { duration: 4000 });
+                        this.petState = 'work';
+                    } else {
+                        this.showBubbleWithText(text);
+                        if (this.petState === 'sleep') {
+                            this.petState = 'idle';
+                        }
+                    }
+                },
+
+                saveToLocal() {
+                    const today = dateKey();
+                    const data = {
+                        top3Tasks: this.top3Tasks,
+                        vitality: this.vitality,
+                        focusCount: this.focusCount,
+                        focusMinutes: this.focusMinutes,
+                        streakDays: this.streakDays,
+                        firstVisitDate: this.firstVisitDate || today,
+                        lastVisitDate: today,
+                        yesterdayCompletedCount: this.yesterdayCompletedCount,
+                        waterReminder: Number(this.waterReminder),
+                        standReminder: Number(this.standReminder),
+                        stretchReminder: Number(this.stretchReminder)
+                    };
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                },
+
+                loadFromLocal() {
+                    const today = dateKey();
+                    const raw = localStorage.getItem(STORAGE_KEY);
+
+                    if (!raw) {
+                        this.firstVisitDate = today;
+                        this.lastVisitDate = today;
+                        this.bubbleText = this.buildWelcomeMessage();
+                        this.saveToLocal();
+                        return;
+                    }
+
+                    try {
+                        const parsed = JSON.parse(raw);
+                        this.firstVisitDate = parsed.firstVisitDate || parsed.lastVisitDate || today;
+                        this.lastVisitDate = parsed.lastVisitDate || today;
+                        this.streakDays = readNumber(parsed.streakDays, 1);
+                        this.yesterdayCompletedCount = readNumber(parsed.yesterdayCompletedCount, 0);
+                        this.waterReminder = readNumber(parsed.waterReminder, 60);
+                        this.standReminder = readNumber(parsed.standReminder, 60);
+                        this.stretchReminder = readNumber(parsed.stretchReminder, 60);
+
+                        if (this.lastVisitDate !== today) {
+                            const yesterday = new Date();
+                            yesterday.setDate(yesterday.getDate() - 1);
+                            const yesterdayKey = dateKey(yesterday);
+                            this.yesterdayCompletedCount = (parsed.top3Tasks || []).filter(task => task.completed).length;
+                            this.streakDays = this.lastVisitDate === yesterdayKey ? this.streakDays + 1 : 1;
+                            this.top3Tasks = [];
+                            this.vitality = 0;
+                            this.focusCount = 0;
+                            this.focusMinutes = 0;
+                            this.currentTask = null;
+                            this.timer = this.timerDuration * 60;
+                            this.lastVisitDate = today;
+                            this.showBubbleWithText(this.buildWelcomeMessage(), { duration: 7000 });
+                            this.saveToLocal();
+                            return;
+                        }
+
+                        this.top3Tasks = parsed.top3Tasks || [];
+                        this.vitality = readNumber(parsed.vitality, 0);
+                        this.focusCount = readNumber(parsed.focusCount, 0);
+                        this.focusMinutes = readNumber(parsed.focusMinutes, this.focusCount * this.timerDuration);
+                        this.bubbleText = this.buildWelcomeMessage();
+                    } catch (error) {
+                        console.warn('本地数据读取失败，已恢复默认状态。', error);
+                        localStorage.removeItem(STORAGE_KEY);
+                        this.firstVisitDate = today;
+                        this.lastVisitDate = today;
+                    }
+                },
+
+                buildWelcomeMessage() {
+                    const weekday = new Date().getDay();
+                    const hour = new Date().getHours();
+                    if (this.streakDays > 1 && this.yesterdayCompletedCount >= 2) {
+                        return `你已经连续 ${this.streakDays} 天来了，昨天完成 ${this.yesterdayCompletedCount} 件重点任务，今天继续稳稳推进。`;
+                    }
+                    if (this.streakDays > 1) {
+                        return `连续 ${this.streakDays} 天见面啦。今天不用贪多，我们先抓住三件重要的事。`;
+                    }
+                    if (weekday === 1) {
+                        return '周一先别急着冲刺，我们把本周开头的三件重点排清楚。';
+                    }
+                    if (weekday === 5) {
+                        return '周五容易松一口气，先把硬核任务放前面，下午就轻松多了。';
+                    }
+                    if (hour >= 18) {
+                        return '晚上适合收尾和复盘，先挑最小的一步开始也很好。';
+                    }
+                    return '欢迎回来！今天我们一起完成 3 件重要的事吧。';
+                },
+
+                clearAllData() {
+                    if (confirm('确定要清除所有本地数据吗？此操作不可恢复。')) {
+                        localStorage.removeItem(STORAGE_KEY);
+                        location.reload();
+                    }
+                },
+
+                formatTime(seconds) {
+                    const mins = Math.floor(seconds / 60);
+                    const secs = seconds % 60;
+                    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                },
+
+                registerIdleWatcher() {
+                    this.activityHandler = () => this.resetIdleTimer();
+                    window.addEventListener('mousemove', this.activityHandler);
+                    window.addEventListener('keydown', this.activityHandler);
+                    window.addEventListener('click', this.activityHandler);
+                    this.resetIdleTimer();
+                },
+
+                resetIdleTimer() {
+                    clearTimeout(this.idleTimer);
+                    if (this.petState === 'sleep' && !this.breakTimeout) {
+                        this.petState = 'idle';
+                        this.showBubbleWithText('你回来啦！我们继续吧。');
+                    }
+
+                    this.idleTimer = setTimeout(() => {
+                        if (!this.isRunning && this.petState === 'idle') {
+                            this.petState = 'sleep';
+                            this.showBubble = false;
+                        }
+                    }, 5 * 60 * 1000);
+                },
+
+                cleanupTimers() {
+                    clearInterval(this.timerInterval);
+                    clearTimeout(this.bubbleTimeout);
+                    clearTimeout(this.successTimeout);
+                    clearTimeout(this.breakTimeout);
+                    clearTimeout(this.idleTimer);
+                    Object.values(this.reminderIntervals).forEach(id => clearInterval(id));
+                }
+            },
+
+            mounted() {
+                this.loadFromLocal();
+                this.setupHealthReminders();
+                this.beforeUnloadHandler = () => this.saveToLocal();
+                window.addEventListener('beforeunload', this.beforeUnloadHandler);
+                this.registerIdleWatcher();
+            },
+
+            beforeUnmount() {
+                this.cleanupTimers();
+                if (this.beforeUnloadHandler) {
+                    window.removeEventListener('beforeunload', this.beforeUnloadHandler);
+                }
+                if (this.activityHandler) {
+                    window.removeEventListener('mousemove', this.activityHandler);
+                    window.removeEventListener('keydown', this.activityHandler);
+                    window.removeEventListener('click', this.activityHandler);
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
