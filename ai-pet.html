@@ -330,6 +330,24 @@
                     <p class="text-textSub leading-relaxed">{{ reviewComment }}</p>
                     <p class="text-sm text-textSub mt-4">昨日完成：{{ yesterdayCompletedCount }} 个重点任务 · 连续使用：{{ streakDays }} 天</p>
                 </div>
+
+                <div class="bg-white rounded-2xl shadow-sm p-8 mb-8">
+                    <h3 class="text-lg font-medium mb-4">近 7 天专注</h3>
+                    <div class="flex items-end gap-2 h-32 mb-3">
+                        <div v-for="day in weeklyTrend" :key="day.date"
+                             class="flex-1 flex flex-col items-center justify-end gap-1">
+                            <div class="w-full bg-gradient-to-t from-primary to-secondary rounded-t-lg transition-all duration-500"
+                                 :style="{ height: `${day.percent}%`, minHeight: day.minutes > 0 ? '6px' : '0' }"
+                                 :title="`${day.date} · ${day.minutes} 分钟`"></div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs text-textSub">
+                        <span v-for="(day, i) in weeklyTrend" :key="day.date" class="flex-1 text-center">
+                            {{ day.label }}
+                        </span>
+                    </div>
+                    <p class="text-sm text-textSub mt-4">本周累计：{{ weeklyTotalMinutes }} 分钟 · 完成番茄钟 {{ weeklyTotalPomos }} 个</p>
+                </div>
                 
                 <div class="text-center">
                     <button class="px-6 py-2 bg-accent text-purple-600 rounded-xl hover:bg-accent/80 transition-all">
@@ -388,10 +406,21 @@
                     
                     <div class="pt-4 border-t border-border">
                         <h3 class="font-medium mb-4">数据管理</h3>
-                        <button @click="clearAllData" 
-                                class="px-4 py-2 bg-red-100 text-red-600 rounded-xl hover:bg-red-200 transition-all">
-                            清除所有本地数据
-                        </button>
+                        <div class="flex flex-wrap gap-3">
+                            <button @click="exportData"
+                                    class="px-4 py-2 bg-accent text-textMain rounded-xl hover:bg-softPink/80 transition-all">
+                                导出数据（JSON）
+                            </button>
+                            <label class="px-4 py-2 bg-accent text-textMain rounded-xl hover:bg-softPink/80 transition-all cursor-pointer">
+                                导入数据（JSON）
+                                <input type="file" accept="application/json" class="hidden" @change="importData"/>
+                            </label>
+                            <button @click="clearAllData"
+                                    class="px-4 py-2 bg-red-100 text-red-600 rounded-xl hover:bg-red-200 transition-all">
+                                清除所有本地数据
+                            </button>
+                        </div>
+                        <p v-if="importStatus" class="text-xs mt-3" :class="importStatusClass">{{ importStatus }}</p>
                     </div>
                 </div>
             </div>
@@ -562,6 +591,9 @@
                     lastVisitDate: '',
                     streakDays: 1,
                     yesterdayCompletedCount: 0,
+                    focusHistory: [],
+                    importStatus: '',
+                    importStatusType: '',
                     idleTimer: null,
                     activityHandler: null,
                     beforeUnloadHandler: null
@@ -618,6 +650,44 @@
                         return `${focusPart}至少完成了一件真正重要的事。${yesterday >= 2 ? '昨天状态不错，今天慢一点也没关系。' : '明天先从最小的一步开始，会更容易进入状态。'}`;
                     }
                     return `${focusPart}今天可能被杂事打散了。${yesterday > 0 ? `昨天完成过 ${yesterday} 件重点任务，说明你能找回节奏。` : '先休息一下，明天只要先启动 5 分钟就算赢。'}`;
+                },
+
+                weeklyTrend() {
+                    const days = [];
+                    const history = Array.isArray(this.focusHistory) ? this.focusHistory : [];
+                    const labels = ['日', '一', '二', '三', '四', '五', '六'];
+                    const today = new Date();
+                    for (let i = 6; i >= 0; i--) {
+                        const d = new Date(today);
+                        d.setDate(today.getDate() - i);
+                        const key = dateKey(d);
+                        const minutes = history
+                            .filter(item => item && item.date === key)
+                            .reduce((sum, item) => sum + (Number(item.minutes) || 0), 0);
+                        days.push({
+                            date: key,
+                            label: labels[d.getDay()],
+                            minutes,
+                            percent: 0
+                        });
+                    }
+                    const max = Math.max(...days.map(d => d.minutes), 1);
+                    days.forEach(d => { d.percent = Math.round((d.minutes / max) * 100); });
+                    return days;
+                },
+
+                weeklyTotalMinutes() {
+                    return this.weeklyTrend.reduce((sum, d) => sum + d.minutes, 0);
+                },
+
+                weeklyTotalPomos() {
+                    const history = Array.isArray(this.focusHistory) ? this.focusHistory : [];
+                    const keys = new Set(this.weeklyTrend.map(d => d.date));
+                    return history.filter(item => item && keys.has(item.date)).length;
+                },
+
+                importStatusClass() {
+                    return this.importStatusType === 'success' ? 'text-green-600' : 'text-red-500';
                 }
             },
 
@@ -754,6 +824,7 @@
                     this.focusCount++;
                     this.focusMinutes += this.timerDuration;
                     this.addVitality(5);
+                    this.recordFocusHistory(this.timerDuration);
                     this.showSuccessState(3000);
                     this.showBubbleWithText('太棒了！完成了一个番茄钟，休息一下再继续也很好。');
                     this.saveToLocal();
@@ -1077,7 +1148,8 @@
                         yesterdayCompletedCount: this.yesterdayCompletedCount,
                         waterReminder: Number(this.waterReminder),
                         standReminder: Number(this.standReminder),
-                        stretchReminder: Number(this.stretchReminder)
+                        stretchReminder: Number(this.stretchReminder),
+                        focusHistory: this.focusHistory
                     };
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
                 },
@@ -1126,6 +1198,7 @@
                         this.vitality = readNumber(parsed.vitality, 0);
                         this.focusCount = readNumber(parsed.focusCount, 0);
                         this.focusMinutes = readNumber(parsed.focusMinutes, this.focusCount * this.timerDuration);
+                        this.focusHistory = Array.isArray(parsed.focusHistory) ? parsed.focusHistory : [];
                         this.bubbleText = this.buildWelcomeMessage();
                     } catch (error) {
                         console.warn('本地数据读取失败，已恢复默认状态。', error);
@@ -1161,6 +1234,96 @@
                         localStorage.removeItem(STORAGE_KEY);
                         location.reload();
                     }
+                },
+
+                recordFocusHistory(minutes) {
+                    if (!Array.isArray(this.focusHistory)) this.focusHistory = [];
+                    const taskName = this.currentTask !== null && this.top3Tasks[this.currentTask]
+                        ? this.top3Tasks[this.currentTask].name
+                        : '自由专注';
+                    this.focusHistory.push({
+                        date: dateKey(),
+                        timestamp: Date.now(),
+                        minutes: Number(minutes) || 0,
+                        task: taskName
+                    });
+                    const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+                    this.focusHistory = this.focusHistory.filter(item => item && item.timestamp >= cutoff);
+                },
+
+                exportData() {
+                    const payload = {
+                        version: 1,
+                        exportedAt: new Date().toISOString(),
+                        data: {
+                            top3Tasks: this.top3Tasks,
+                            vitality: this.vitality,
+                            focusCount: this.focusCount,
+                            focusMinutes: this.focusMinutes,
+                            streakDays: this.streakDays,
+                            firstVisitDate: this.firstVisitDate,
+                            lastVisitDate: this.lastVisitDate,
+                            yesterdayCompletedCount: this.yesterdayCompletedCount,
+                            waterReminder: Number(this.waterReminder),
+                            standReminder: Number(this.standReminder),
+                            stretchReminder: Number(this.stretchReminder),
+                            focusHistory: this.focusHistory
+                        }
+                    };
+                    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `ai-focus-companion-${dateKey()}.json`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    this.importStatus = '数据已导出到下载文件夹。';
+                    this.importStatusType = 'success';
+                    this.showBubbleWithText('数据已导出，可以备份或换设备迁移。');
+                },
+
+                importData(event) {
+                    const file = event && event.target && event.target.files && event.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const parsed = JSON.parse(e.target.result);
+                            const data = parsed && parsed.data ? parsed.data : parsed;
+                            if (!data || typeof data !== 'object') throw new Error('格式不正确');
+                            this.applyImportedData(data);
+                            this.saveToLocal();
+                            this.importStatus = '数据已成功导入，页面即将刷新。';
+                            this.importStatusType = 'success';
+                            this.showBubbleWithText('数据导入完成，我们重新整理一下节奏。');
+                            setTimeout(() => location.reload(), 1200);
+                        } catch (err) {
+                            this.importStatus = '导入失败：' + (err.message || '文件格式不正确');
+                            this.importStatusType = 'error';
+                        } finally {
+                            if (event.target) event.target.value = '';
+                        }
+                    };
+                    reader.readAsText(file);
+                },
+
+                applyImportedData(data) {
+                    const num = (v, d) => (v === undefined || v === null || v === '' ? d : Number(v));
+                    this.top3Tasks = Array.isArray(data.top3Tasks) ? data.top3Tasks : [];
+                    this.vitality = num(data.vitality, 0);
+                    this.focusCount = num(data.focusCount, 0);
+                    this.focusMinutes = num(data.focusMinutes, 0);
+                    this.streakDays = num(data.streakDays, 1);
+                    this.firstVisitDate = data.firstVisitDate || dateKey();
+                    this.lastVisitDate = data.lastVisitDate || dateKey();
+                    this.yesterdayCompletedCount = num(data.yesterdayCompletedCount, 0);
+                    this.waterReminder = num(data.waterReminder, 60);
+                    this.standReminder = num(data.standReminder, 60);
+                    this.stretchReminder = num(data.stretchReminder, 60);
+                    this.focusHistory = Array.isArray(data.focusHistory) ? data.focusHistory : [];
+                    this.setupHealthReminders();
                 },
 
                 formatTime(seconds) {
