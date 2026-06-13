@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>随手记</title>
+  <link rel="stylesheet" href="./note.css">
+</head>
+<body>
+  <main class="note-shell">
+    <header>
+      <div>
+        <p>AI Focus Companion</p>
+        <h1>随手记</h1>
+      </div>
+      <button class="text-button" id="closeButton">关闭</button>
+    </header>
+
+    <textarea id="noteInput" maxlength="240" placeholder="记下一句好句、一个灵感、一个待办..."></textarea>
+    <p class="status" id="statusText"></p>
+
+    <footer>
+      <div class="category-actions">
+        <button class="primary-button" data-category="灵感">灵感</button>
+        <button class="primary-button" data-category="好句子">好句子</button>
+        <button class="primary-button" data-category="待办">待办</button>
+      </div>
+      <button class="secondary-button" id="viewButton">查看记录</button>
+    </footer>
+  </main>
+
+  <script src="./note.js"></script>
+</body>
+</html>

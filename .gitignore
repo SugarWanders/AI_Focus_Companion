@@ -1,0 +1,22 @@
+# Dependencies and local caches
+desktop-pet/node_modules/
+desktop-pet/npm-cache*/
+desktop-pet/.npm-cache/
+desktop-pet/builder-cache/
+
+# Build outputs
+desktop-pet/release/
+desktop-pet/release-ui-fix/
+desktop-pet/dist/
+
+# Local configuration and logs
+.env
+.env.*
+!.env.example
+*.log
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

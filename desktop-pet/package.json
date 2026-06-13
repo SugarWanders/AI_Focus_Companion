@@ -1,0 +1,52 @@
+{
+  "name": "ai-focus-companion-desktop-pet",
+  "version": "1.0.0",
+  "description": "Floating desktop pet version of AI Focus Companion.",
+  "author": "AI Focus Companion",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "dev": "electron .",
+    "check": "node --check src/main.js && node --check src/preload.js && node --check src/store.js && node --check src/pet.js && node --check src/panel.js && node --check src/note.js && node --check src/briefing.js && node --check src/task-completion.js",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "build": {
+    "appId": "com.aifocuscompanion.desktoppet",
+    "productName": "AI Focus Companion Desktop Pet",
+    "artifactName": "Desktop Pet-1.0-${os}.${ext}",
+    "electronVersion": "31.7.7",
+    "electronDist": "node_modules/electron/dist",
+    "directories": {
+      "output": "release"
+    },
+    "asarUnpack": [
+      "node_modules/**/*.node",
+      "node_modules/**/*.wasm"
+    ],
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "PRD.md",
+      "PLAN.md",
+      "README.md",
+      "package.json"
+    ],
+    "win": {
+      "signAndEditExecutable": false,
+      "target": [
+        "zip"
+      ]
+    }
+  },
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "electron-builder": "^24.13.3"
+  },
+  "dependencies": {
+    "officeparser": "^7.2.1"
+  }
+}

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Focus Companion</title>
+  <link rel="stylesheet" href="./panel.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">AI</div>
+          <div>
+            <h1>Focus Companion</h1>
+          </div>
+        </div>
+
+      <nav class="nav" id="nav"></nav>
+
+      <section class="pet-status">
+        <img id="statusPetImage" src="../assets/pet/idle.png" alt="桌宠状态">
+        <div>
+          <p class="eyebrow">当前桌宠</p>
+          <strong id="statusPetLabel">待机中</strong>
+        </div>
+      </section>
+
+      <button class="secondary-button full" id="showPetButton">显示桌宠</button>
+      <button class="text-button full" id="hidePanelButton">隐藏面板</button>
+    </aside>
+
+    <main class="main-panel">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="todayStatus">今日状态</p>
+          <h2 id="pageTitle">今日任务</h2>
+        </div>
+        <div class="top-stats">
+          <div>
+            <span>元气值</span>
+            <strong id="vitalityText">0 / 100</strong>
+          </div>
+          <div>
+            <span>专注次数</span>
+            <strong id="focusCountText">0</strong>
+          </div>
+        </div>
+      </header>
+
+      <section class="page active" id="page-tasks">
+        <div class="section-head">
+          <div>
+            <h3>把今天先变小一点</h3>
+            <p>输入待办，桌宠会用本地规则整理成今日 Top 3。</p>
+          </div>
+          <button class="secondary-button" id="sampleTasksButton">填入演示任务</button>
+        </div>
+
+        <textarea id="taskInput" class="task-input" placeholder="每行输入一件事，例如：&#10;准备路演 PPT&#10;整理会议纪要&#10;回复客户邮件"></textarea>
+
+        <div class="action-row">
+          <button class="primary-button" id="generateTop3Button">生成今日 Top 3</button>
+          <button class="text-button" id="clearTasksButton">清空今日任务</button>
+        </div>
+
+        <div class="task-list" id="taskList"></div>
+      </section>
+
+      <section class="page" id="page-focus">
+        <div class="focus-grid">
+          <div class="timer-card">
+            <p class="eyebrow">当前专注任务</p>
+            <h3 id="currentTaskName">还没有选择任务</h3>
+            <div class="timer-display" id="timerDisplay">25:00</div>
+
+            <div class="duration-row" id="durationRow">
+              <button data-minutes="5">5 分钟</button>
+              <button data-minutes="15">15 分钟</button>
+              <button data-minutes="25">25 分钟</button>
+              <label class="custom-duration" title="输入 1-180 分钟">
+                <input id="customDurationInput" type="number" min="1" max="180" step="1" inputmode="numeric" aria-label="自定义专注分钟">
+                <span>分钟</span>
+              </label>
+              <button class="apply-duration-button" id="applyDurationButton">应用</button>
+            </div>
+
+            <div class="action-row center">
+              <button class="primary-button" id="startTimerButton">开始专注</button>
+              <button class="secondary-button" id="pauseTimerButton">暂停</button>
+              <button class="text-button" id="resetTimerButton">重置</button>
+            </div>
+
+            <button class="success-button" id="completeTaskButton">完成当前任务</button>
+          </div>
+
+          <div class="focus-side">
+            <h3>选择一个 Top 3 任务</h3>
+            <div id="focusTaskList" class="compact-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-notes">
+        <div class="section-head">
+          <div>
+            <h3>随手记</h3>
+            <p>按好句子、灵感、待办分别存放，再对每一类下达 AI 处理指令。</p>
+          </div>
+          <div class="section-actions">
+            <button class="secondary-button" id="openNoteWindowButton">新建随手记</button>
+            <button class="secondary-button" id="clearNotesButton">清空记录</button>
+          </div>
+        </div>
+
+        <p class="briefing-status" id="notesStatusText"></p>
+        <div class="notes-grid" id="quickNotesBoard"></div>
+      </section>
+
+      <section class="page" id="page-briefing">
+        <div class="section-head">
+          <div>
+            <h3>长文本摘要</h3>
+            <p id="briefingModeText">本地模拟摘要</p>
+          </div>
+          <div class="section-actions">
+            <button class="secondary-button" id="pasteBriefingButton">粘贴文本</button>
+            <button class="secondary-button" id="clearBriefingButton">清空</button>
+            <button class="secondary-button" id="readBriefingFileButton">读取本地文件</button>
+          </div>
+        </div>
+
+        <p class="briefing-status" id="briefingStatusText"></p>
+        <textarea id="briefingInput" class="briefing-input" placeholder="粘贴会议纪要、邮件、通知或项目说明..."></textarea>
+        <button class="primary-button" id="generateBriefingButton">生成摘要</button>
+        <div id="briefingOutput" class="briefing-output"></div>
+      </section>
+
+      <section class="page" id="page-review">
+        <div class="review-grid">
+          <article>
+            <span>今日完成度</span>
+            <strong id="reviewCompleted">0 / 3</strong>
+          </article>
+          <article>
+            <span>专注次数</span>
+            <strong id="reviewFocusCount">0</strong>
+          </article>
+          <article>
+            <span>专注分钟</span>
+            <strong id="reviewFocusMinutes">0</strong>
+          </article>
+          <article>
+            <span>元气值</span>
+            <strong id="reviewVitality">0</strong>
+          </article>
+        </div>
+        <section class="review-card">
+          <h3>今日短评</h3>
+          <p id="reviewText">完成一些任务后，我会帮你生成今天的收尾复盘。</p>
+        </section>
+      </section>
+
+      <section class="page" id="page-settings">
+        <div class="settings-grid">
+          <label>
+            喝水 / 起身 / 拉伸提醒（分钟）
+            <input id="healthReminderMinutes" type="number" min="0" max="180" step="1" inputmode="numeric">
+            <span class="field-hint">默认 30 分钟，可自行修改；设为 0 表示关闭。</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="alwaysOnTop">
+            桌宠始终置顶
+          </label>
+          <label>
+            AI 模式
+            <select id="aiProvider">
+              <option value="mock">本地模拟兜底</option>
+              <option value="openai-compatible">OpenAI 兼容 API</option>
+            </select>
+          </label>
+          <label>
+            API Base URL
+            <input id="aiBaseUrl" type="text" placeholder="https://api.openai.com/v1">
+          </label>
+          <label>
+            模型名称
+            <input id="aiModel" type="text" placeholder="gpt-4.1-mini">
+          </label>
+          <label>
+            API Key
+            <input id="aiApiKey" type="password" placeholder="sk-...">
+          </label>
+        </div>
+        <p class="settings-note">API Key 仅保存在本机 Electron 数据文件中。未配置或调用失败时，长文本摘要会自动使用本地模拟结果兜底。</p>
+        <p class="settings-status" id="settingsStatus"></p>
+        <div class="action-row">
+          <button class="primary-button" id="saveSettingsButton">保存设置</button>
+          <button class="secondary-button" id="testAiButton">测试 AI 连接</button>
+          <button class="text-button danger" id="resetDataButton">清除本地数据</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./panel.js"></script>
+</body>
+</html>

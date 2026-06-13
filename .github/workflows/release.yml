@@ -1,0 +1,79 @@
+name: Build and Release Windows
+
+on:
+  push:
+    branches:
+      - python
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: desktop-pet/package-lock.json
+
+      - name: Install dependencies
+        working-directory: desktop-pet
+        run: npm ci
+
+      - name: Run checks
+        working-directory: desktop-pet
+        run: npm run check
+
+      - name: Build Windows zip
+        working-directory: desktop-pet
+        run: npm run dist
+
+      - name: Verify portable package
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $asset = Get-ChildItem -Path desktop-pet/release -Filter 'Desktop Pet-1.0-win.zip' | Select-Object -First 1
+          if ($null -eq $asset) { throw 'Desktop Pet-1.0 Windows zip was not produced.' }
+          $zip = [IO.Compression.ZipFile]::OpenRead($asset.FullName)
+          try {
+            $hasExe = $null -ne ($zip.Entries | Where-Object { $_.FullName -match '\.exe$' } | Select-Object -First 1)
+            $hasApp = $null -ne ($zip.Entries | Where-Object { $_.FullName -eq 'resources/app.asar' } | Select-Object -First 1)
+            if (-not $hasExe -or -not $hasApp) { throw 'Portable package is missing the executable or application bundle.' }
+          } finally {
+            $zip.Dispose()
+          }
+
+      - name: Locate release asset
+        id: asset
+        shell: pwsh
+        run: |
+          $asset = Get-ChildItem -Path desktop-pet/release -Filter 'Desktop Pet-1.0-win.zip' | Select-Object -First 1
+          if ($null -eq $asset) { throw 'No Windows zip was produced.' }
+          $relativePath = $asset.FullName.Substring($pwd.Path.Length + 1).Replace('\', '/')
+          "path=$relativePath" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "name=$($asset.Name)" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.asset.outputs.name }}
+          path: ${{ steps.asset.outputs.path }}
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: AI Focus Companion Desktop Pet-1.0
+          body_path: RELEASE_NOTES.md
+          files: ${{ steps.asset.outputs.path }}
