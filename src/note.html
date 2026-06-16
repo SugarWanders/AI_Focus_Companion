@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>随手记</title>
+  <link rel="stylesheet" href="./note.css">
+</head>
+<body>
+  <main class="note-shell">
+    <header>
+      <div>
+        <p>AI Focus Companion</p>
+        <h1>随手记</h1>
+      </div>
+      <button class="text-button" id="closeButton">关闭</button>
+    </header>
+
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-mode="text">文字</button>
+      <button class="mode-tab" data-mode="draw">绘图</button>
+    </div>
+
+    <div class="content-area" id="textArea">
+      <textarea id="noteInput" maxlength="240" placeholder="记下一句好句、一个灵感、一个待办..."></textarea>
+    </div>
+    <div class="content-area hidden" id="drawArea">
+      <div class="canvas-container">
+        <canvas id="drawCanvas"></canvas>
+      </div>
+      <div class="draw-tools">
+        <button class="tool-button active" id="penTool" title="画笔">✏️</button>
+        <button class="tool-button" id="eraserTool" title="橡皮">🧹</button>
+        <button class="tool-button" id="clearCanvas" title="清空">🗑️</button>
+        <input type="color" id="colorPicker" value="#4a3728" title="颜色">
+        <input type="range" id="sizePicker" min="2" max="20" value="4" title="粗细">
+      </div>
+    </div>
+
+    <p class="status" id="statusText"></p>
+
+    <footer>
+      <div class="category-actions">
+        <button class="primary-button" data-category="灵感">灵感</button>
+        <button class="primary-button" data-category="好句子">好句子</button>
+        <button class="primary-button" data-category="待办">待办</button>
+      </div>
+      <button class="secondary-button" id="viewButton">查看记录</button>
+    </footer>
+  </main>
+
+  <script src="./note.js"></script>
+</body>
+</html>

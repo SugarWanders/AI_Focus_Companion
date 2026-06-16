@@ -1,0 +1,222 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+  font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+  color: #4a3728;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+}
+
+.pet-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 8px 8px 30px;
+  -webkit-app-region: no-drag;
+  cursor: default;
+}
+
+.pet-shell.is-dragging {
+  cursor: grabbing;
+}
+
+.no-drag,
+.no-drag * {
+  -webkit-app-region: no-drag;
+}
+
+.bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 236px;
+  width: 224px;
+  transform: translateX(-50%);
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 12px 34px rgba(138, 93, 64, 0.18);
+  border: 1px solid rgba(255, 214, 218, 0.85);
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.55;
+  animation: fade-pop 180ms ease-out;
+  pointer-events: auto;
+}
+
+.bubble p {
+  margin: 0;
+}
+
+.bubble-tail {
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 18px;
+  height: 18px;
+  transform: translateX(-50%) rotate(45deg);
+  background: rgba(255, 255, 255, 0.94);
+  border-right: 1px solid rgba(255, 214, 218, 0.85);
+  border-bottom: 1px solid rgba(255, 214, 218, 0.85);
+}
+
+.bubble-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.tiny-button {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: #ff9eaa;
+  color: white;
+  cursor: pointer;
+  font-size: 12px;
+  box-shadow: 0 4px 12px rgba(255, 158, 170, 0.28);
+}
+
+.tiny-button.secondary {
+  background: #fff0f3;
+  color: #8b7355;
+  border: 1px solid #ffd6da;
+  box-shadow: none;
+}
+
+.pet-body {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 206px;
+  height: 216px;
+  animation: float 3s ease-in-out infinite;
+}
+
+.pet-image-button {
+  display: grid;
+  place-items: center;
+  width: 188px;
+  height: 188px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pet-image-button img {
+  display: block;
+  max-width: 186px;
+  max-height: 186px;
+  object-fit: contain;
+  filter: drop-shadow(0 20px 28px rgba(119, 79, 56, 0.2));
+}
+
+.state-chip {
+  position: absolute;
+  right: 10px;
+  bottom: 46px;
+  max-width: 90px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 214, 218, 0.9);
+  color: #8b7355;
+  font-size: 11px;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(138, 93, 64, 0.1);
+}
+
+.state-chip.work {
+  min-width: 58px;
+  background: rgba(255, 240, 243, 0.94);
+  border-color: rgba(255, 158, 170, 0.92);
+  color: #7a4f3b;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.state-chip.success {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(255, 158, 170, 0.95);
+  color: #b65f66;
+  font-weight: 700;
+}
+
+.focus-task-label {
+  position: absolute;
+  right: 8px;
+  bottom: 18px;
+  max-width: 142px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 9px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 214, 218, 0.9);
+  color: #8b7355;
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(138, 93, 64, 0.1);
+}
+
+.focus-task-label[hidden] {
+  display: none;
+}
+
+.focus-task-label:hover,
+.tiny-button:hover {
+  filter: brightness(0.98);
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes fade-pop {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(10px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pet-body,
+  .bubble {
+    animation: none;
+  }
+}

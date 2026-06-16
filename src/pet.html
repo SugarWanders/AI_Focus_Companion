@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Focus Companion Pet</title>
+  <link rel="stylesheet" href="./pet.css">
+</head>
+<body>
+  <main class="pet-shell" id="petShell">
+    <section class="bubble" id="bubble" hidden>
+      <p id="bubbleText"></p>
+      <div class="bubble-actions" id="bubbleActions" hidden>
+        <button class="tiny-button no-drag" id="returnButton">继续专注</button>
+        <button class="tiny-button secondary no-drag" id="breakBubbleButton">休息一下</button>
+      </div>
+      <span class="bubble-tail"></span>
+    </section>
+
+    <section class="pet-body">
+      <button class="pet-image-button no-drag" id="openPanelButton" title="打开控制面板">
+        <img id="petImage" src="../assets/pet/idle.png" alt="桌宠">
+      </button>
+      <button class="state-chip no-drag" id="stateChip" title="打开控制面板">待机中</button>
+      <button class="focus-task-label no-drag" id="focusTaskLabel" title="打开控制面板" hidden>当前任务</button>
+    </section>
+  </main>
+
+  <script src="./pet.js"></script>
+</body>
+</html>
